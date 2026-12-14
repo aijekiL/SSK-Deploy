@@ -183,7 +183,9 @@ namespace Venus.WebApi.Services
                 return ledger;
             }
 
-            var start = logs.Min(x => x.EnterTime);
+            // 日期查询时，人员可能在前一天入场但在当天仍在场。采样从所选日零点开始，
+            // 避免把前一天的数据混入当天台账，同时保留该人员在当天的气体记录。
+            var start = date?.Date ?? logs.Min(x => x.EnterTime);
             var lastExit = logs.Where(x => x.ExitTime.HasValue).Select(x => x.ExitTime!.Value).DefaultIfEmpty(start).Max();
             var end = lastExit > DateTime.Now ? lastExit : DateTime.Now;
             // 按天查询时，结束时间不超过该天末尾
@@ -477,7 +479,11 @@ namespace Venus.WebApi.Services
             {
                 var dayStart = date.Value.Date;
                 var dayEnd = dayStart.AddDays(1);
-                query = query.Where(x => x.EnterTime >= dayStart && x.EnterTime < dayEnd);
+                // 台账按人员实际在场时段筛选，而非只看入场日期。否则跨日作业人员会在
+                // 次日被排除，其气体监测记录也无法关联并显示。
+                query = query.Where(x =>
+                    x.EnterTime < dayEnd &&
+                    (!x.ExitTime.HasValue || x.ExitTime.Value >= dayStart));
             }
             return query
                 .OrderBy(x => x.EnterTime)

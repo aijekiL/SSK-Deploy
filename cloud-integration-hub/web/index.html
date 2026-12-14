@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="no-referrer">
+  <title>有限空间云端监测中心</title>
+  <link rel="stylesheet" href="./styles.css?v=20261213-helmet2">
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="topbar-side clock-block">
+        <span class="eyebrow">EDGE-TO-CLOUD MONITORING</span>
+        <time id="clock">--</time>
+      </div>
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <div><p>CONFINED SPACE SAFETY PLATFORM</p><h1>有限空间云端监测中心</h1></div>
+      </div>
+      <div class="actions">
+        <span id="state" class="state pending">等待连接</span>
+        <span id="updated">尚未获取数据</span>
+        <button id="refresh" type="button">刷新数据</button>
+      </div>
+    </header>
+
+    <section class="command-bar">
+      <div class="command-copy"><span class="signal-dot" aria-hidden="true"></span><span>云端实时态势</span></div>
+      <div class="access"><label>刷新间隔<select id="interval" aria-label="刷新间隔"><option value="5">5 秒</option><option value="10" selected>10 秒</option><option value="20">20 秒</option><option value="30">30 秒</option></select></label></div>
+    </section>
+    <p id="error" class="error" hidden></p>
+
+    <section class="summary">
+      <article class="project-summary"><span class="summary-label">当前作业工程</span><strong id="project">暂无工程信息</strong><small id="unit">—</small></article>
+      <article><span class="summary-label">在场人员</span><strong id="people">0<em>/ 0</em></strong><small>人</small></article>
+      <article><span class="summary-label">在线气体监测</span><strong id="gas-count">0</strong><small id="gas-note">等待数据</small></article>
+      <article><span class="summary-label">有效定位标签</span><strong id="location-count">—</strong><small id="location-note">等待定位数据</small></article>
+      <article><span class="summary-label">云端视频流</span><strong id="stream-count">0</strong><small id="alarm-note">等待数据</small></article>
+    </section>
+
+    <section class="grid">
+      <div class="monitoring-stack">
+        <article class="panel staff"><header><h2>现场人员状态</h2><span id="staff-project">—</span></header><div class="scroll"><table><thead><tr><th>人员</th><th>在场状态</th><th>安全帽</th><th>所属单位</th></tr></thead><tbody id="staff-list"><tr><td colspan="4" class="empty">暂无人员监测数据</td></tr></tbody></table></div></article>
+        <article class="panel gas-panel">
+          <header><h2>智能安全帽</h2><span id="location-status" aria-live="polite">气体监测 · UWB 定位</span></header>
+          <div id="gas-list" class="gas"><p class="empty">等待安全帽数据同步</p></div>
+        </article>
+        <article class="panel alarm-panel"><header><h2>近期安全帽告警</h2><span>近 24 小时</span></header><div id="alarms" class="alarms"><p class="empty">暂无安全帽告警</p></div></article>
+      </div>
+      <article class="panel video"><header><h2>云端实时视频</h2><span>HLS</span></header><div id="videos" class="videos"><p class="empty">当前没有云端推流</p></div></article>
+    </section>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.20/dist/hls.min.js" crossorigin="anonymous"></script>
+  <script src="./app.js?v=20261213-helmet2"></script>
+</body>
+</html>

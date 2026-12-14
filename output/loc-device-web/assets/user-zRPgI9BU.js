@@ -1,0 +1,1 @@
+import{h as o}from"./request-B9E3qNB1.js";function e(n){return o.post("/api/Auth/Login",n)}function r(){return o.get("/api/User/info")}function i(n){return o.post("/api/Sso/Exchange",{code:n})}export{i as e,r as g,e as l};

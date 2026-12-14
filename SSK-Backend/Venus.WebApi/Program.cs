@@ -45,6 +45,7 @@ namespace Venus.WebApi
 
             services.AddDbContext<VenusDbContext>();
             services.AddScoped<UserContextFilter>();
+            services.AddDistributedMemoryCache();
             //builder.Services.AddTransient<ICurrentUserContextService, CurrentUserContextService>();
 
             //自动注入服务
@@ -133,6 +134,9 @@ namespace Venus.WebApi
                     return new JsonResult(WebResponseContent.Instance.Error(msg));
                 };
             });
+            services.Configure<SsoOptions>(builder.Configuration.GetSection("Sso"));
+            services.AddScoped<SsoUserService>();
+
             services.AddAuthentication(options =>
             {
                 options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
@@ -202,7 +206,16 @@ namespace Venus.WebApi
             services.Configure<OpenApiOptions>(builder.Configuration.GetSection("OpenApi")); //第三方对接开放接口
             services.AddSingleton<WatchConnectionRegistry>();
             services.AddHostedService<WatchTcpHostedService>();
-            services.AddHostedService<VideoPlaybackCleanupService>();
+            services.AddOptions<LocationOptions>()
+                .Bind(builder.Configuration.GetSection("LocationUdp"))
+                .Validate(x => x.Port is > 0 and <= 65535 && x.TtlSeconds is > 0 and <= 86400,
+                    "定位端口须为 1~65535，缓存有效期须为 1~86400 秒");
+            services.AddSingleton<LocationCache>();
+            services.AddSingleton<LocationTagRegistry>();
+            services.AddHostedService(sp => sp.GetRequiredService<LocationTagRegistry>());
+            services.AddHostedService<LocationUdpHostedService>();
+            // Temporarily disabled: its first cleanup run coincides with the production SIGSEGV restart loop.
+            // services.AddHostedService<VideoPlaybackCleanupService>();
 
             //静态化Services
             AppService.Services = builder.Services;

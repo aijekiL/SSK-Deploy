@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="no-referrer">
+  <title>有限空间实时监测联调台</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <main class="monitor-shell">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">PUBLIC SERVICE INTEGRATION</p>
+        <h1>有限空间实时监测联调台</h1>
+      </div>
+      <div class="topbar-actions">
+        <span id="connection-state" class="connection offline">等待连接</span>
+        <span id="last-updated" class="updated">尚未获取数据</span>
+        <button id="refresh-button" class="primary-button" type="button">立即刷新</button>
+      </div>
+    </header>
+
+    <section class="settings-card" aria-label="连接配置">
+      <label>
+        <span>公网服务地址</span>
+        <input id="base-url" inputmode="url" placeholder="https://example.com:3000" autocomplete="url">
+      </label>
+      <label>
+        <span>ApiKey</span>
+        <input id="api-key" type="password" placeholder="输入对接密钥" autocomplete="off">
+      </label>
+      <label>
+        <span>轮询间隔</span>
+        <select id="interval-seconds">
+          <option value="5">5 秒</option>
+          <option value="10" selected>10 秒</option>
+          <option value="20">20 秒</option>
+          <option value="30">30 秒</option>
+          <option value="60">60 秒</option>
+        </select>
+      </label>
+      <button id="clear-settings" class="text-button" type="button">清除本次会话配置</button>
+    </section>
+
+    <div id="error-banner" class="error-banner" hidden></div>
+
+    <section class="summary-grid" aria-label="监测汇总">
+      <article class="summary-card project-card"><span class="summary-label">当前作业工程</span><strong id="project-name">暂无工程信息</strong><small id="project-unit">—</small></article>
+      <article class="summary-card"><span class="summary-label">在场人员</span><strong id="staff-summary">0<em>/ 0</em></strong><small>人</small></article>
+      <article class="summary-card"><span class="summary-label">在线安全帽监测</span><strong id="gas-summary">0</strong><small id="gas-summary-note">等待数据</small></article>
+      <article class="summary-card"><span class="summary-label">在线视频流</span><strong id="stream-summary">0</strong><small id="alarm-summary-note">等待数据</small></article>
+    </section>
+
+    <section class="dashboard-grid">
+      <article class="panel personnel-panel">
+        <div class="panel-title"><h2>人员与手表健康</h2><span id="staff-project">—</span></div>
+        <div class="table-wrap">
+          <table><thead><tr><th>人员</th><th>状态</th><th>安全帽</th><th>心率</th><th>血氧</th><th>血压</th><th>数据时间</th></tr></thead><tbody id="staff-table"><tr><td class="empty-cell" colspan="7">暂无人员监测数据</td></tr></tbody></table>
+        </div>
+      </article>
+
+      <article class="panel gas-panel">
+        <div class="panel-title"><h2>安全帽气体监测</h2><span>O₂ / CH₄ / H₂S / CO</span></div>
+        <div id="gas-list" class="gas-list"><p class="panel-empty">暂无近 10 分钟的气体上报</p></div>
+      </article>
+
+      <article class="panel video-panel">
+        <div class="panel-title"><h2>安全帽实时视频</h2><span>WebRTC</span></div>
+        <div id="video-grid" class="video-grid"><p class="panel-empty">当前没有安全帽推流</p></div>
+      </article>
+
+      <article class="panel alarm-panel">
+        <div class="panel-title"><h2>近期安全帽告警</h2><span>近 24 小时</span></div>
+        <div id="alarm-list" class="alarm-list"><p class="panel-empty">暂无安全帽告警</p></div>
+      </article>
+    </section>
+  </main>
+  <script src="./app.js"></script>
+</body>
+</html>

@@ -13,7 +13,7 @@ using Venus.WebApi.Services;
 namespace Venus.WebApi.Controllers
 {
     /// <summary>
-    /// 第三方对接开放接口（场站内网系统）：在场人员、手表健康、气体检测、安全帽告警、在线视频流。
+    /// 第三方对接开放接口：在场人员、手表健康、气体检测、安全帽告警、标签定位、在线视频流。
     /// 鉴权：Header X-Api-Key（或 URL 参数 apiKey），密钥见 appsettings.json OpenApi:ApiKey，与登录体系无关。
     /// 所有接口均为只读，轮询建议间隔 5~10 秒。
     /// </summary>
@@ -264,6 +264,11 @@ namespace Venus.WebApi.Controllers
                         ch4 = x.Ch4,        // %LEL，正常 <10
                         h2s = x.H2s,        // ppm，正常 <7
                         co = x.Co,          // ppm，正常 <25
+                        latitude = x.Latitude,
+                        longitude = x.Longitude,
+                        coordinateSystem = "GCJ-02",
+                        locationType = x.LocationType,
+                        gpsLevel = x.GpsLevel,
                         abnormal = IsGasAbnormal(x),
                         updateTime = x.CreateTime
                     })
@@ -341,6 +346,66 @@ namespace Venus.WebApi.Controllers
             {
                 _logger.LogError(ex, "OpenApi 查询告警数据失败");
                 return WebResponseContent.Instance.Error("查询告警数据失败：" + ex.Message);
+            }
+        }
+
+        #endregion
+
+        #region 标签定位
+
+        /// <summary>定位引擎最新有效坐标及设备绑定；无参数时含未绑定标签，不按工程或在场状态过滤。</summary>
+        /// <param name="cache">定位缓存</param>
+        /// <param name="options">定位有效期配置</param>
+        /// <param name="tagId">可选 8 位数字标签，保留前导零</param>
+        /// <param name="cancellationToken"></param>
+        [HttpGet]
+        public async Task<WebResponseContent> LocationLatest(
+            [FromServices] LocationCache cache,
+            [FromServices] IOptions<LocationOptions> options,
+            string? tagId = null, CancellationToken cancellationToken = default)
+        {
+            if (tagId != null && !LocationFrame.ValidTag(tagId))
+                return WebResponseContent.Instance.Error("tagId 必须是 8 位数字字符串");
+
+            var settings = options.Value;
+            try
+            {
+                var frames = settings.Enabled ? await cache.ReadAsync(tagId) : Array.Empty<LocationFrame>();
+                if (frames.Length == 0)
+                    return WebResponseContent.Instance.OK("获取成功", new
+                    {
+                        list = Array.Empty<object>(), enabled = settings.Enabled, ttlSeconds = settings.TtlSeconds,
+                        snapshotAt = DateTimeOffset.UtcNow.ToString("O")
+                    });
+                var tags = frames.Select(f => f.TagId).ToArray();
+                var bindings = await (from b in _dbContext.Set<SM_LocationBinding>()
+                                      join d in _dbContext.Set<SM_DeviceInfo>() on b.DeviceId equals d.DeviceId
+                                      where tags.Contains(b.TagId) && !d.Deleted
+                                      select new { b.TagId, deviceGuid = d.DeviceId, deviceId = d.DeviceNumber.Trim(), deviceName = d.DeviceName })
+                    .ToListAsync(cancellationToken);
+                var mapping = bindings.ToDictionary(b => b.TagId);
+                var now = DateTimeOffset.UtcNow;
+                var list = frames.Where(f => f.ReceivedAt.AddSeconds(settings.TtlSeconds) > now).Select(f =>
+                {
+                    mapping.TryGetValue(f.TagId, out var binding);
+                    return new
+                    {
+                        f.TagId, deviceId = binding?.deviceId, deviceGuid = (Guid?)binding?.deviceGuid,
+                        deviceName = binding?.deviceName, f.Type, f.Floor, f.X, f.Y, f.Z, f.Unit,
+                        receivedAt = f.ReceivedAt.ToString("O"),
+                        expiresAt = f.ReceivedAt.AddSeconds(settings.TtlSeconds).ToString("O")
+                    };
+                }).ToArray();
+                return WebResponseContent.Instance.OK("获取成功", new
+                {
+                    list, enabled = settings.Enabled, ttlSeconds = settings.TtlSeconds,
+                    snapshotAt = now.ToString("O")
+                });
+            }
+            catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+            {
+                _logger.LogWarning(ex, "OpenApi 查询标签定位失败");
+                return WebResponseContent.Instance.Error("定位数据暂不可用");
             }
         }
 
@@ -467,6 +532,10 @@ namespace Venus.WebApi.Controllers
             public decimal? Ch4 { get; set; }
             public decimal? H2s { get; set; }
             public decimal? Co { get; set; }
+            public string Latitude { get; set; } = string.Empty;
+            public string Longitude { get; set; } = string.Empty;
+            public string LocationType { get; set; } = string.Empty;
+            public string GpsLevel { get; set; } = string.Empty;
         }
 
         private sealed class AlarmItem
@@ -490,7 +559,7 @@ namespace Venus.WebApi.Controllers
             var dbName = _capsOptions.Database?.Replace("`", string.Empty) ?? "ry-zhdj";
             var paramNames = deviceIds.Select((_, i) => $"@d{i}").ToList();
             var sql = new StringBuilder()
-                .Append($"SELECT device_id, o2, co, h2s, ch4, create_time FROM `{dbName}`.caps_device_report_history ")
+                .Append($"SELECT device_id, o2, co, h2s, ch4, x_point, y_point, gps, gps_level, create_time FROM `{dbName}`.caps_device_report_history ")
                 .Append("WHERE create_time >= @start AND create_time <= @end AND device_id IN (")
                 .Append(string.Join(",", paramNames))
                 .Append(")");
@@ -514,7 +583,11 @@ namespace Venus.WebApi.Controllers
                     O2 = ParseGas(reader["o2"]),
                     Ch4 = ParseGas(reader["ch4"]),
                     H2s = ParseGas(reader["h2s"]),
-                    Co = ParseGas(reader["co"])
+                    Co = ParseGas(reader["co"]),
+                    Latitude = reader["x_point"]?.ToString()?.Trim() ?? string.Empty,
+                    Longitude = reader["y_point"]?.ToString()?.Trim() ?? string.Empty,
+                    LocationType = reader["gps"]?.ToString()?.Trim() ?? string.Empty,
+                    GpsLevel = reader["gps_level"]?.ToString()?.Trim() ?? string.Empty
                 });
             }
             return result;

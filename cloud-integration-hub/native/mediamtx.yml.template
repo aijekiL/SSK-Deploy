@@ -1,0 +1,40 @@
+# MediaMTX Windows configuration generated from this template.
+logLevel: info
+
+rtsp: false
+rtmp: true
+rtmpAddress: :__RTMP_PORT__
+hls: true
+hlsAddress: 127.0.0.1:__MEDIA_MTX_HLS_PORT__
+hlsVariant: lowLatency
+hlsSegmentCount: 7
+hlsSegmentDuration: 1s
+
+webrtc: false
+moq: false
+srt: false
+
+api: true
+apiAddress: 127.0.0.1:__MEDIA_MTX_API_PORT__
+metrics: false
+pprof: false
+playback: false
+
+authMethod: internal
+authInternalUsers:
+  - user: any
+    permissions:
+      # RTMP publishing is restricted by the network firewall, not credentials.
+      - action: publish
+        path: "~^live/.*$"
+      - action: read
+        path: ""
+      - action: api
+        path: ""
+
+pathDefaults:
+  source: publisher
+  overridePublisher: true
+
+paths:
+  all_others: {}

@@ -103,7 +103,7 @@
         </member>
         <member name="T:Venus.WebApi.Controllers.OpenApiController">
             <summary>
-            第三方对接开放接口（场站内网系统）：在场人员、手表健康、气体检测、安全帽告警、在线视频流。
+            第三方对接开放接口：在场人员、手表健康、气体检测、安全帽告警、标签定位、在线视频流。
             鉴权：Header X-Api-Key（或 URL 参数 apiKey），密钥见 appsettings.json OpenApi:ApiKey，与登录体系无关。
             所有接口均为只读，轮询建议间隔 5~10 秒。
             </summary>
@@ -145,6 +145,13 @@
             </summary>
             <param name="projectId">工程ID，不传取当前工程</param>
             <param name="minutes">回看窗口（分钟），默认1440</param>
+            <param name="cancellationToken"></param>
+        </member>
+        <member name="M:Venus.WebApi.Controllers.OpenApiController.LocationLatest(Venus.WebApi.Services.LocationCache,Microsoft.Extensions.Options.IOptions{Venus.WebApi.Services.LocationOptions},System.String,System.Threading.CancellationToken)">
+            <summary>定位引擎最新有效坐标及设备绑定；无参数时含未绑定标签，不按工程或在场状态过滤。</summary>
+            <param name="cache">定位缓存</param>
+            <param name="options">定位有效期配置</param>
+            <param name="tagId">可选 8 位数字标签，保留前导零</param>
             <param name="cancellationToken"></param>
         </member>
         <member name="M:Venus.WebApi.Controllers.OpenApiController.LiveStreams(System.Threading.CancellationToken)">
@@ -245,6 +252,21 @@
             </summary>
             <param name="dto"></param>
             <returns></returns>
+        </member>
+        <member name="M:Venus.WebApi.Controllers.SecurityMonitorService.LocationController.Bind(Venus.WebApi.Controllers.SecurityMonitorService.LocationController.BindingRequest,System.Threading.CancellationToken)">
+            <summary>绑定标签，deviceId 为现场编号或设备 GUID，deviceGuid 可用于同时核对主键。</summary>
+        </member>
+        <member name="M:Venus.WebApi.Controllers.SecurityMonitorService.LocationController.Unbind(Venus.WebApi.Controllers.SecurityMonitorService.LocationController.BindingRequest,System.Threading.CancellationToken)">
+            <summary>按标签和设备精确解绑，保留登记记录与最近坐标。</summary>
+        </member>
+        <member name="M:Venus.WebApi.Controllers.SecurityMonitorService.LocationController.GetTags(System.Threading.CancellationToken)">
+            <summary>所有已登记的标签，未绑定的标签 deviceGuid 为空。</summary>
+        </member>
+        <member name="M:Venus.WebApi.Controllers.SecurityMonitorService.LocationController.GetBindings(System.Threading.CancellationToken)">
+            <summary>查询绑定关系，包含暂无实时坐标的设备。</summary>
+        </member>
+        <member name="M:Venus.WebApi.Controllers.SecurityMonitorService.LocationController.GetRealtime(System.String,System.String,System.Nullable{System.Guid},System.Threading.CancellationToken)">
+            <summary>按标签、业务设备编号或设备 GUID 查询有效坐标。无参数时包含未绑定标签。</summary>
         </member>
         <member name="T:Venus.WebApi.Controllers.SecurityMonitorService.ProjectInfoController">
             <summary>
@@ -628,6 +650,19 @@
             导出告警记录表 Word
             </summary>
         </member>
+        <member name="T:Venus.WebApi.Controllers.SsoController">
+            <summary>
+            B 系统免登录跳转入口。B 后端以长期 ClientKey 换取一次性跳转地址，业务接口仍使用本系统 JWT。
+            </summary>
+        </member>
+        <member name="M:Venus.WebApi.Controllers.SsoController.CreateLink(Venus.WebApi.Controllers.SsoCreateLinkRequest)">
+            <summary>
+            B 系统服务端创建免登录跳转地址。仅允许使用 X-Client-Key 调用，绝不能由浏览器直接携带长期密钥。
+            </summary>
+        </member>
+        <member name="M:Venus.WebApi.Controllers.SsoController.Exchange(Venus.WebApi.Controllers.SsoExchangeRequest)">
+            <summary>前端使用一次性 code 兑换本系统 JWT；code 使用后立即失效。</summary>
+        </member>
         <member name="M:Venus.WebApi.Controllers.User.UserController.GetUserListData(Venus.Tools.Request.PageDataOptions)">
             <summary>
             获取用户列表
@@ -727,6 +762,34 @@
         </member>
         <member name="P:Venus.WebApi.Services.OpenApiOptions.WebrtcPort">
             <summary>WebRTC 信令端口（前端 nginx HTTPS 映射，docker 3000:443）</summary>
+        </member>
+        <member name="T:Venus.WebApi.Services.SsoOptions">
+            <summary>
+            B 系统免登录跳转配置。ClientKey 必须通过环境变量或用户机密提供，不能提交到仓库。
+            </summary>
+        </member>
+        <member name="P:Venus.WebApi.Services.SsoOptions.Issuer">
+            <summary>固定来源系统标识，用于与外部用户 ID 一起映射本地账户。</summary>
+        </member>
+        <member name="P:Venus.WebApi.Services.SsoOptions.ClientKey">
+            <summary>B 系统服务端调用 CreateLink 时使用的长期凭据。</summary>
+        </member>
+        <member name="P:Venus.WebApi.Services.SsoOptions.PublicOrigin">
+            <summary>
+            对外可访问的系统根地址，例如 https://command.example.com:3000。
+            配置后用于生成返回给 B 系统的完整跳转地址。
+            </summary>
+        </member>
+        <member name="P:Venus.WebApi.Services.SsoOptions.AllowAutoProvisioning">
+            <summary>默认关闭。关闭时，只有已经由管理员配置 issuer + subject 映射的本地用户可以免登录进入。</summary>
+        </member>
+        <member name="P:Venus.WebApi.Services.SsoOptions.AllowedTargets">
+            <summary>B 系统可请求跳转的页面标识白名单。</summary>
+        </member>
+        <member name="T:Venus.WebApi.Services.SsoUserService">
+            <summary>
+            将 B 系统以 ClientKey 认证后传入的外部用户映射为本系统用户。
+            </summary>
         </member>
         <member name="T:Venus.WebApi.Services.VideoPlaybackOptions">
             <summary>

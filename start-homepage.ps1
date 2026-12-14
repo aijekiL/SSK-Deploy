@@ -3,8 +3,8 @@
 # Keep this file in the same folder as the .bat, run via Task Scheduler at logon.
 
 # ---- Config: adjust to your deployment ----
-$Homepage    = 'https://192.168.2.234:3000/#/board'  # homepage URL
-$ServerHost  = '192.168.2.234'                        # server IP
+$Homepage    = 'https://192.168.2.200:3000/#/board'  # homepage URL
+$ServerHost  = '192.168.2.200'                        # server IP
 $ServerPort  = 3000                                   # frontend HTTPS port
 $DeployDir   = 'E:\ssk'                               # docker-compose folder
 $BrowserExe  = $null                                  # auto-detect Edge/Chrome if empty

@@ -1,0 +1,11 @@
+{
+  "LocalZlmHttpBaseUrl": "http://127.0.0.1:8081",
+  "LocalZlmSecret": "035c73f7-bb6b-4889-a715-d9eb2d1925cc",
+  "LocalRtmpBaseUrl": "rtmp://127.0.0.1:19351",
+  "CloudRtmpBaseUrl": "rtmp://58.58.160.194:19350",
+  "CloudRtmpPublishUser": "",
+  "CloudRtmpPublishPassword": "",
+  "FfmpegPath": "D:/ffmpeg/bin/ffmpeg.exe",
+  "App": "live",
+  "PollSeconds": 10
+}

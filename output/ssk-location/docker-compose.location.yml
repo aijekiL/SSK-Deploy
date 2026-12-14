@@ -1,0 +1,8 @@
+services:
+  netcore:
+    environment:
+      LocationUdp__Enabled: "true"
+      LocationUdp__Port: 40001
+      LocationUdp__TtlSeconds: ${LOCATION_TTL_SECONDS:-60}
+    ports:
+      - "127.0.0.1:40001:40001/udp"

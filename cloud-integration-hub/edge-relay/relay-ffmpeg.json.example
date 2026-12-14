@@ -1,0 +1,12 @@
+{
+  "FfmpegPath": "C:/ffmpeg/bin/ffmpeg.exe",
+  "LocalZlmHttpBaseUrl": "http://127.0.0.1:8081",
+  "LocalZlmSecret": "指挥箱本地ZLMediaKit密钥",
+  "LocalRtmpBaseUrl": "rtmp://127.0.0.1:19351",
+  "CloudRtmpBaseUrl": "rtmp://云端公网地址:19350",
+  "CloudRtmpPublishUser": "",
+  "CloudRtmpPublishPassword": "",
+  "App": "live",
+  "VideoOnly": true,
+  "PollSeconds": 10
+}

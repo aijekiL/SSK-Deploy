@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>B 系统 SSO 联调 Demo</title>
+  <style>
+    :root { color: #19212a; background: #f3f5f7; font-family: "Microsoft YaHei", sans-serif; }
+    body { margin: 0; padding: 48px 20px; }
+    main { width: min(620px, 100%); margin: 0 auto; background: #fff; border: 1px solid #d8dee6; border-radius: 8px; padding: 28px; box-sizing: border-box; }
+    h1 { margin: 0 0 8px; font-size: 22px; }
+    p { color: #52606d; line-height: 1.65; }
+    label { display: block; margin: 20px 0 7px; font-weight: 600; }
+    select, button { width: 100%; min-height: 42px; border-radius: 5px; font: inherit; box-sizing: border-box; }
+    select { border: 1px solid #aeb8c4; padding: 0 10px; background: #fff; }
+    button { margin-top: 28px; border: 0; background: #1677c8; color: #fff; cursor: pointer; font-weight: 600; }
+    button:hover { background: #0e64ac; }
+    button:disabled { background: #9ba8b5; cursor: wait; }
+    #status { margin-top: 18px; padding: 12px; background: #eef2f5; color: #344454; border-radius: 5px; line-height: 1.5; white-space: pre-wrap; }
+    #status.error { background: #fff0f0; color: #a61b1b; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>B 系统 SSO 联调 Demo</h1>
+    <p>此页面模拟 B 系统用户已登录。点击后由 Demo 后端调用指挥箱，浏览器随后跳转到指挥箱系统。</p>
+
+    <label for="user">模拟当前 B 系统用户</label>
+    <select id="user"></select>
+
+    <label for="target">进入页面</label>
+    <select id="target">
+      <option value="board">主指挥大屏</option>
+      <option value="ipadBoard">移动端大屏</option>
+      <option value="ledger">作业台账</option>
+    </select>
+
+    <button id="open" type="button">进入指挥箱系统</button>
+    <div id="status">正在读取本地测试配置...</div>
+  </main>
+
+  <script>
+    const userSelect = document.querySelector('#user')
+    const targetSelect = document.querySelector('#target')
+    const openButton = document.querySelector('#open')
+    const status = document.querySelector('#status')
+    let configured = false
+
+    function showStatus(message, isError = false) {
+      status.textContent = message
+      status.classList.toggle('error', isError)
+    }
+
+    async function loadConfig() {
+      const response = await fetch('/api/demo/config', { cache: 'no-store' })
+      const data = await response.json()
+      configured = data.configured
+      userSelect.innerHTML = ''
+      for (const user of data.users || []) {
+        const option = document.createElement('option')
+        option.value = user.externalUserId
+        option.textContent = `${user.userName}（B 用户 ID：${user.externalUserId}）`
+        userSelect.appendChild(option)
+      }
+      openButton.disabled = !configured
+      showStatus(configured
+        ? `已就绪，将调用 ${data.commandBaseUrl}`
+        : '请先填写 config.local.js 中的指挥箱地址、ClientKey 和测试用户，然后重启 Demo。', !configured)
+    }
+
+    openButton.addEventListener('click', async () => {
+      if (!configured) return
+      openButton.disabled = true
+      showStatus('B 后端正在向指挥箱申请一次性跳转链接...')
+      try {
+        const response = await fetch('/api/demo/open-command', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            externalUserId: userSelect.value,
+            target: targetSelect.value
+          })
+        })
+        const data = await response.json()
+        if (!response.ok || !data.redirectUrl) {
+          throw new Error(data.message || '未取得跳转地址')
+        }
+        showStatus(`取得一次性跳转链接，将在 ${data.expiresIn} 秒内进入指挥箱...`)
+        window.location.assign(data.redirectUrl)
+      } catch (error) {
+        showStatus(error.message, true)
+        openButton.disabled = false
+      }
+    })
+
+    loadConfig().catch(error => showStatus(`读取配置失败：${error.message}`, true))
+  </script>
+</body>
+</html>
+

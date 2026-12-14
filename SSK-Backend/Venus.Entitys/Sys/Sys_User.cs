@@ -50,6 +50,18 @@ namespace Venus.Entitys
         public string Email { get; set; } = string.Empty;
 
         /// <summary>
+        /// OpenID Connect 身份提供方的签发者，用于外部单点登录用户映射。
+        /// </summary>
+        [StringLength(255)]
+        public string? SsoIssuer { get; set; }
+
+        /// <summary>
+        /// OpenID Connect 的 subject（sub）声明；与 SsoIssuer 共同唯一确定外部用户。
+        /// </summary>
+        [StringLength(255)]
+        public string? SsoSubject { get; set; }
+
+        /// <summary>
         /// 是否为系统用户
         /// </summary>
         public bool SystemUser { get; set; }

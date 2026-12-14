@@ -1,0 +1,7 @@
+{
+  "LocalOpenApiBaseUrl": "http://127.0.0.1:9991",
+  "LocalOpenApiKey": "secret-001",
+  "CloudIngestUrl": "https://www.znsz.site:8445/api/edge/ingest",
+  "CloudSyncToken": "5E4D3C2B1A0",
+  "PollSeconds": 10
+}

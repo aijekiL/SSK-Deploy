@@ -1,0 +1,1072 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "有限空间云端监测中心 - 云端只读开放接口",
+    "version": "1.1.0",
+    "description": "GET 只读接口。请求头：X-Access-Token: 1A2B3C4D5E6F（不加 Bearer）。无查询参数。除视频列表外均返回最近同步快照，可能过期。检查响应 status；建议每 5～10 秒轮询。\n新增 LocationLatest：返回最近同步的标签定位快照，坐标过期状态由云端补充。"
+  },
+  "servers": [
+    {
+      "url": "http://58.58.160.194:8445",
+      "description": "云端 HTTP 服务"
+    }
+  ],
+  "security": [
+    {
+      "CloudAccessToken": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "工程信息",
+      "description": "当前作业工程"
+    },
+    {
+      "name": "人员监测",
+      "description": "在场人员、手表健康数据"
+    },
+    {
+      "name": "气体与告警",
+      "description": "安全帽气体检测、告警记录"
+    },
+    {
+      "name": "视频流",
+      "description": "在线视频流与播放地址"
+    },
+    {
+      "name": "标签定位",
+      "description": "UWB、GNSS、BLE 标签最新坐标"
+    }
+  ],
+  "paths": {
+    "/api/OpenApi/CurrentProject": {
+      "get": {
+        "tags": [
+          "工程信息"
+        ],
+        "summary": "当前工程",
+        "description": "返回最近同步的工程信息。",
+        "operationId": "cloudCurrentProject",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AccessTokenHeader"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "检查 status；失败时 data 可为空。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrentProjectResp"
+                },
+                "example": {
+                  "status": true,
+                  "message": "获取成功",
+                  "data": {
+                    "projectId": "0c9d6a3e-8f2b-4c1d-9a7e-5b3f2e1d0c8a",
+                    "projectName": "XX场站3号井有限空间作业",
+                    "unitName": "XX运维有限公司",
+                    "managerName": "张三",
+                    "managerPhone": "138****0000",
+                    "guardianName": "李四",
+                    "administratorName": "王五",
+                    "startWorkDate": "2026-10-31 08:30:00",
+                    "status": 1
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "502": {
+            "$ref": "#/components/responses/UpstreamFailure"
+          },
+          "503": {
+            "$ref": "#/components/responses/SnapshotUnavailable"
+          }
+        }
+      }
+    },
+    "/api/OpenApi/StaffList": {
+      "get": {
+        "tags": [
+          "人员监测"
+        ],
+        "summary": "人员列表",
+        "description": "返回最近同步的人员、在场状态及设备绑定。",
+        "operationId": "cloudStaffList",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AccessTokenHeader"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "检查 status；失败时 data 可为空。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffListResp"
+                },
+                "example": {
+                  "status": true,
+                  "message": "获取成功",
+                  "data": {
+                    "projectId": "0c9d6a3e-8f2b-4c1d-9a7e-5b3f2e1d0c8a",
+                    "projectName": "XX场站3号井有限空间作业",
+                    "total": 3,
+                    "onSite": 2,
+                    "list": [
+                      {
+                        "staffId": "a1b2c3d4-1111-2222-3333-444455556666",
+                        "name": "张三",
+                        "gender": "男",
+                        "company": "XX运维有限公司",
+                        "department": "运行一班",
+                        "phone": "138****0000",
+                        "status": 2,
+                        "statusText": "在场",
+                        "enterTime": "2026-10-31 08:12:00",
+                        "device1": "865123050001",
+                        "watchImei": "860123060001",
+                        "watch": {
+                          "heartRate": 78,
+                          "spo2": 98,
+                          "systolic": 120,
+                          "diastolic": 80,
+                          "bloodPressure": "120/80",
+                          "updateTime": "2026-10-31 10:00:00"
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "502": {
+            "$ref": "#/components/responses/UpstreamFailure"
+          },
+          "503": {
+            "$ref": "#/components/responses/SnapshotUnavailable"
+          }
+        }
+      }
+    },
+    "/api/OpenApi/WatchLatest": {
+      "get": {
+        "tags": [
+          "人员监测"
+        ],
+        "summary": "手表数据（兼容保留）",
+        "description": "默认同步未指定手表，通常返回 data=null。",
+        "operationId": "cloudWatchLatest",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AccessTokenHeader"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "检查 status；失败时 data 可为空。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatchLatestResp"
+                },
+                "example": {
+                  "status": true,
+                  "message": "未绑定手表",
+                  "data": null
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "502": {
+            "$ref": "#/components/responses/UpstreamFailure"
+          },
+          "503": {
+            "$ref": "#/components/responses/SnapshotUnavailable"
+          }
+        }
+      }
+    },
+    "/api/OpenApi/GasLatest": {
+      "get": {
+        "tags": [
+          "气体与告警"
+        ],
+        "summary": "气体与定位",
+        "description": "默认快照：在场人员安全帽近 10 分钟最新值。定位为 GCJ-02；检查 updateTime。",
+        "operationId": "cloudGasLatest",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AccessTokenHeader"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "检查 status；失败时 data 可为空。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GasLatestResp"
+                },
+                "example": {
+                  "status": true,
+                  "message": "获取成功",
+                  "data": {
+                    "list": [
+                      {
+                        "deviceId": "865123050001",
+                        "name": "张三",
+                        "o2": 20.8,
+                        "ch4": 0.5,
+                        "h2s": 0.0,
+                        "co": 1.2,
+                        "abnormal": false,
+                        "updateTime": "2026-10-31 10:00:30",
+                        "latitude": "31.2304",
+                        "longitude": "121.4737",
+                        "coordinateSystem": "GCJ-02",
+                        "locationType": "",
+                        "gpsLevel": ""
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "502": {
+            "$ref": "#/components/responses/UpstreamFailure"
+          },
+          "503": {
+            "$ref": "#/components/responses/SnapshotUnavailable"
+          }
+        }
+      }
+    },
+    "/api/OpenApi/Alarms": {
+      "get": {
+        "tags": [
+          "气体与告警"
+        ],
+        "summary": "告警列表",
+        "description": "默认快照：近 24 小时，最多 500 条，无分页或稳定告警 ID。",
+        "operationId": "cloudAlarms",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AccessTokenHeader"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "检查 status；失败时 data 可为空。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlarmsResp"
+                },
+                "example": {
+                  "status": true,
+                  "message": "获取成功",
+                  "data": {
+                    "list": [
+                      {
+                        "deviceId": "865123050001",
+                        "name": "张三",
+                        "company": "XX运维有限公司",
+                        "department": "运行一班",
+                        "phone": "138****0000",
+                        "type": 1,
+                        "typeInfo": "SOS",
+                        "time": "2026-10-31 09:45:00"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "502": {
+            "$ref": "#/components/responses/UpstreamFailure"
+          },
+          "503": {
+            "$ref": "#/components/responses/SnapshotUnavailable"
+          }
+        }
+      }
+    },
+    "/api/OpenApi/LiveStreams": {
+      "get": {
+        "tags": [
+          "视频流"
+        ],
+        "summary": "在线视频",
+        "description": "实时返回 live 下就绪的视频流及 HLS、RTMP 地址；默认转推无音频。",
+        "operationId": "cloudLiveStreams",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AccessTokenHeader"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "检查 status；失败时 data 可为空。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveStreamsResp"
+                },
+                "example": {
+                  "status": true,
+                  "message": "获取成功",
+                  "data": {
+                    "list": [
+                      {
+                        "streamId": "865123050001",
+                        "app": "live",
+                        "holder": "示例人员",
+                        "playUrls": {
+                          "rtmp": "rtmp://58.58.160.194:19350/live/865123050001",
+                          "hls": "http://58.58.160.194:8445/hls/live/865123050001/index.m3u8"
+                        }
+                      }
+                    ],
+                    "edgeReceivedAt": "2026-12-11T08:30:00.000Z"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "502": {
+            "$ref": "#/components/responses/UpstreamFailure"
+          }
+        }
+      }
+    },
+    "/api/OpenApi/LocationLatest": {
+      "get": {
+        "tags": [
+          "标签定位"
+        ],
+        "summary": "获取标签最新定位",
+        "description": "最近定位快照，含未绑定标签。仅使用 enabled=true、isStale=false 且 isExpired=false 的坐标。单位 cm，时间为 UTC。",
+        "operationId": "cloudLocationLatest",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AccessTokenHeader"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "检查 status、data.isStale 和每项 isExpired。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CloudLocationLatestResp"
+                },
+                "example": {
+                  "status": true,
+                  "message": "获取成功",
+                  "data": {
+                    "list": [
+                      {
+                        "tagId": "00000123",
+                        "deviceId": "D001",
+                        "deviceGuid": "0c9d6a3e-8f2b-4c1d-9a7e-5b3f2e1d0c8a",
+                        "deviceName": "安全帽-01",
+                        "type": "UWB",
+                        "floor": 1,
+                        "x": 661.98,
+                        "y": 243.46,
+                        "z": 150,
+                        "unit": "cm",
+                        "receivedAt": "2026-12-13T08:30:00.0000000Z",
+                        "expiresAt": "2026-12-13T08:31:00.0000000Z",
+                        "isExpired": false
+                      }
+                    ],
+                    "enabled": true,
+                    "ttlSeconds": 60,
+                    "snapshotAt": "2026-12-13T08:30:01.0000000Z",
+                    "isStale": false
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "503": {
+            "$ref": "#/components/responses/SnapshotUnavailable"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "CloudAccessToken": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Access-Token",
+        "description": "1A2B3C4D5E6F（不加 Bearer）"
+      }
+    },
+    "responses": {
+      "Unauthorized": {
+        "description": "访问密钥缺失或错误",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResp"
+            },
+            "example": {
+              "status": false,
+              "message": "访问密钥无效"
+            }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "路径或接口名称不存在；接口名称区分大小写",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResp"
+            },
+            "example": {
+              "status": false,
+              "message": "不支持的开放接口"
+            }
+          }
+        }
+      },
+      "SnapshotUnavailable": {
+        "description": "该分组尚未收到上报",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResp"
+            },
+            "example": {
+              "status": false,
+              "message": "尚未收到指挥箱数据上报"
+            }
+          }
+        }
+      },
+      "UpstreamFailure": {
+        "description": "查询云端 MediaMTX 失败、超时或处理异常",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResp"
+            },
+            "example": {
+              "status": false,
+              "message": "云端 MediaMTX 服务返回异常"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "WatchData": {
+        "type": "object",
+        "description": "手表最新健康数据（未绑表或无数据时为 null）",
+        "properties": {
+          "heartRate": {
+            "type": "integer",
+            "nullable": true,
+            "description": "心率（次/分）"
+          },
+          "spo2": {
+            "type": "integer",
+            "nullable": true,
+            "description": "血氧饱和度（%）"
+          },
+          "systolic": {
+            "type": "integer",
+            "nullable": true,
+            "description": "收缩压（mmHg）"
+          },
+          "diastolic": {
+            "type": "integer",
+            "nullable": true,
+            "description": "舒张压（mmHg）"
+          },
+          "bloodPressure": {
+            "type": "string",
+            "description": "血压，如 120/80；数据不全时为空串"
+          },
+          "updateTime": {
+            "type": "string",
+            "nullable": true,
+            "description": "上报时间 yyyy-MM-dd HH:mm:ss"
+          }
+        },
+        "nullable": true
+      },
+      "CurrentProjectResp": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "projectId": {
+                "type": "string",
+                "description": "工程ID（GUID）"
+              },
+              "projectName": {
+                "type": "string",
+                "description": "工程名称"
+              },
+              "unitName": {
+                "type": "string",
+                "description": "作业单位"
+              },
+              "managerName": {
+                "type": "string",
+                "description": "现场负责人"
+              },
+              "managerPhone": {
+                "type": "string",
+                "description": "现场负责人电话"
+              },
+              "guardianName": {
+                "type": "string",
+                "description": "监护人员"
+              },
+              "administratorName": {
+                "type": "string",
+                "description": "安全管理人员"
+              },
+              "startWorkDate": {
+                "type": "string",
+                "description": "开工时间"
+              },
+              "status": {
+                "type": "integer",
+                "description": "工程状态"
+              }
+            },
+            "nullable": true
+          }
+        }
+      },
+      "StaffListResp": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "projectId": {
+                "type": "string"
+              },
+              "projectName": {
+                "type": "string"
+              },
+              "total": {
+                "type": "integer",
+                "description": "本次筛选返回人数，onSiteOnly=true 时不是工程全部人数"
+              },
+              "onSite": {
+                "type": "integer",
+                "description": "在场人数"
+              },
+              "list": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "staffId": {
+                      "type": "string",
+                      "description": "人员ID（GUID）"
+                    },
+                    "name": {
+                      "type": "string",
+                      "description": "姓名"
+                    },
+                    "gender": {
+                      "type": "string",
+                      "description": "性别"
+                    },
+                    "company": {
+                      "type": "string",
+                      "description": "所属单位"
+                    },
+                    "department": {
+                      "type": "string",
+                      "description": "所属班组/部门"
+                    },
+                    "phone": {
+                      "type": "string",
+                      "description": "联系电话"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "description": "2=在场，1=登记中，其他值由当前接口显示为离场"
+                    },
+                    "statusText": {
+                      "type": "string",
+                      "description": "状态中文描述"
+                    },
+                    "enterTime": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "最近一次入场时间（未退场时返回）"
+                    },
+                    "device1": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "绑定安全帽设备ID（气体/视频流标识）"
+                    },
+                    "watchImei": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "绑定手表 IMEI"
+                    },
+                    "watch": {
+                      "$ref": "#/components/schemas/WatchData"
+                    }
+                  }
+                }
+              }
+            },
+            "nullable": true
+          }
+        }
+      },
+      "WatchLatestResp": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "deviceId": {
+                "type": "string"
+              },
+              "watchImei": {
+                "type": "string"
+              },
+              "staffId": {
+                "type": "string",
+                "nullable": true
+              },
+              "heartRate": {
+                "type": "integer",
+                "nullable": true
+              },
+              "spo2": {
+                "type": "integer",
+                "nullable": true
+              },
+              "systolic": {
+                "type": "integer",
+                "nullable": true
+              },
+              "diastolic": {
+                "type": "integer",
+                "nullable": true
+              },
+              "bloodPressure": {
+                "type": "string"
+              },
+              "updateTime": {
+                "type": "string",
+                "nullable": true
+              }
+            },
+            "nullable": true
+          }
+        }
+      },
+      "GasLatestResp": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "list": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "deviceId": {
+                      "type": "string",
+                      "description": "安全帽设备ID"
+                    },
+                    "name": {
+                      "type": "string",
+                      "description": "当前佩戴人姓名"
+                    },
+                    "o2": {
+                      "type": "number",
+                      "nullable": true,
+                      "description": "氧气浓度（%VOL），正常 19.5~21"
+                    },
+                    "ch4": {
+                      "type": "number",
+                      "nullable": true,
+                      "description": "甲烷浓度（%LEL），正常 <10"
+                    },
+                    "h2s": {
+                      "type": "number",
+                      "nullable": true,
+                      "description": "硫化氢浓度（ppm），正常 <7"
+                    },
+                    "co": {
+                      "type": "number",
+                      "nullable": true,
+                      "description": "一氧化碳浓度（ppm），正常 <25"
+                    },
+                    "abnormal": {
+                      "type": "boolean",
+                      "description": "已有数值是否越限；false 不代表无缺测或设备在线。"
+                    },
+                    "updateTime": {
+                      "type": "string",
+                      "description": "上报时间"
+                    },
+                    "latitude": {
+                      "type": "string",
+                      "description": "GCJ-02 纬度，原始字符串；缺失为空串",
+                      "example": "31.2304"
+                    },
+                    "longitude": {
+                      "type": "string",
+                      "description": "GCJ-02 经度，原始字符串；缺失为空串",
+                      "example": "121.4737"
+                    },
+                    "coordinateSystem": {
+                      "type": "string",
+                      "enum": [
+                        "GCJ-02"
+                      ],
+                      "description": "坐标系"
+                    },
+                    "locationType": {
+                      "type": "string",
+                      "description": "上游定位类型字符串，可为空。"
+                    },
+                    "gpsLevel": {
+                      "type": "string",
+                      "description": "上游定位等级字符串，可为空。"
+                    }
+                  }
+                }
+              }
+            },
+            "nullable": true
+          }
+        }
+      },
+      "AlarmsResp": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "list": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "deviceId": {
+                      "type": "string",
+                      "description": "安全帽设备ID"
+                    },
+                    "name": {
+                      "type": "string",
+                      "description": "最近一次携带人姓名"
+                    },
+                    "company": {
+                      "type": "string"
+                    },
+                    "department": {
+                      "type": "string"
+                    },
+                    "phone": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "type": "integer",
+                      "description": "告警类型编码"
+                    },
+                    "typeInfo": {
+                      "type": "string",
+                      "description": "告警类型描述（由安全帽上报，以实际推送为准）"
+                    },
+                    "time": {
+                      "type": "string",
+                      "description": "告警时间"
+                    }
+                  }
+                }
+              }
+            },
+            "nullable": true
+          }
+        }
+      },
+      "LiveStreamsResp": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "list": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "streamId": {
+                      "type": "string",
+                      "description": "流标识，即安全帽设备ID"
+                    },
+                    "app": {
+                      "type": "string",
+                      "enum": [
+                        "live"
+                      ],
+                      "description": "云端只列出 live 应用"
+                    },
+                    "holder": {
+                      "type": "string",
+                      "description": "按最近人员快照匹配的姓名，可能为空或过期。"
+                    },
+                    "playUrls": {
+                      "type": "object",
+                      "properties": {
+                        "rtmp": {
+                          "type": "string",
+                          "description": "云端 RTMP 拉流地址",
+                          "example": "rtmp://58.58.160.194:19350/live/865123050001"
+                        },
+                        "hls": {
+                          "type": "string",
+                          "description": "云端 HLS 播放列表地址，网页可使用 hls.js 播放",
+                          "example": "http://58.58.160.194:8445/hls/live/865123050001/index.m3u8"
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "edgeReceivedAt": {
+                "type": "string",
+                "nullable": true,
+                "description": "最近一批上报时间（优先 observedAt）；可为 null，不代表各分组均已更新。"
+              }
+            },
+            "nullable": true
+          }
+        }
+      },
+      "ErrorResp": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "CloudLocationLatestResp": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "list": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "tagId": {
+                      "type": "string",
+                      "pattern": "^[0-9]{8}$",
+                      "description": "8 位数字标签，保留前导零"
+                    },
+                    "deviceId": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "现场设备编号，未绑定时为空"
+                    },
+                    "deviceGuid": {
+                      "type": "string",
+                      "format": "uuid",
+                      "nullable": true,
+                      "description": "设备主键，未绑定时为空"
+                    },
+                    "deviceName": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "UWB",
+                        "GNSS",
+                        "BLE"
+                      ]
+                    },
+                    "floor": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "x": {
+                      "type": "number"
+                    },
+                    "y": {
+                      "type": "number"
+                    },
+                    "z": {
+                      "type": "number"
+                    },
+                    "unit": {
+                      "type": "string",
+                      "enum": [
+                        "cm"
+                      ]
+                    },
+                    "receivedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "expiresAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "该坐标有效期结束时间"
+                    },
+                    "isExpired": {
+                      "type": "boolean",
+                      "description": "云端判断坐标是否已过期"
+                    }
+                  }
+                }
+              },
+              "enabled": {
+                "type": "boolean"
+              },
+              "ttlSeconds": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "snapshotAt": {
+                "type": "string",
+                "format": "date-time",
+                "description": "接口读取时的 UTC 时间"
+              },
+              "isStale": {
+                "type": "boolean",
+                "description": "快照整体是否超过 ttlSeconds"
+              }
+            }
+          }
+        }
+      }
+    },
+    "parameters": {
+      "AccessTokenHeader": {
+        "name": "X-Access-Token",
+        "in": "header",
+        "required": true,
+        "description": "云端访问密钥",
+        "schema": {
+          "type": "string",
+          "default": "1A2B3C4D5E6F"
+        },
+        "example": "1A2B3C4D5E6F"
+      }
+    }
+  }
+}

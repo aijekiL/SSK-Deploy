@@ -1,0 +1,9 @@
+{
+  "LocalZlmHttpBaseUrl": "http://127.0.0.1:8081",
+  "LocalZlmSecret": "035c73f7-bb6b-4889-a715-d9eb2d1925cc",
+  "CloudRtmpBaseUrl": "rtmp://58.58.160.194:19350",
+  "CloudRtmpPublishUser": "",
+  "CloudRtmpPublishPassword": "",
+  "App": "live",
+  "PollSeconds": 10
+}
