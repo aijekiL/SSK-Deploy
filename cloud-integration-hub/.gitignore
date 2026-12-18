@@ -5,3 +5,4 @@ edge-relay/edge-relay.json
 edge-sync/edge-sync.json
 data/*.json
 native/generated/
+logs/
