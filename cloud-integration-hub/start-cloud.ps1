@@ -97,10 +97,21 @@ try {
         $env:DATA_DIR = Join-Path $Root 'data'
         $stamp = Get-Date -Format 'yyyyMMdd-HHmmss-fff'
         $nginx = $services[2]
-        $validation = Start-Process -FilePath $nginx.Exe -ArgumentList ($nginx.Args+' -t') -WorkingDirectory $nginxHome -WindowStyle Hidden -PassThru -RedirectStandardOutput (Join-Path $logDir "$stamp-nginx-check.out.log") -RedirectStandardError (Join-Path $logDir "$stamp-nginx-check.err.log")
-        if (-not $validation.WaitForExit($TimeoutSeconds * 1000)) { throw 'Nginx configuration check timed out. Inspect nginx-check logs.' }
-        $validation.Refresh()
-        if ($validation.ExitCode -ne 0) { throw 'Nginx configuration check failed. Inspect nginx-check logs.' }
+        $checkLog = Join-Path $logDir "$stamp-nginx-check.log"
+        $previousPreference = $ErrorActionPreference
+        try {
+            # Nginx writes both success and error diagnostics to stderr.
+            # Invoke it directly so LASTEXITCODE is the native exit status.
+            $ErrorActionPreference = 'Continue'
+            & $nginx.Exe -p "$nginxHome\" -c 'conf/nginx.conf' -t 2>&1 |
+                Tee-Object -FilePath $checkLog
+            $nginxTestExitCode = $LASTEXITCODE
+        } finally {
+            $ErrorActionPreference = $previousPreference
+        }
+        if ($nginxTestExitCode -ne 0) {
+            throw "Nginx configuration check failed with exit code $nginxTestExitCode. See $checkLog"
+        }
         foreach ($service in $services) {
             $owners = @(Get-CloudOwners $service)
             if (-not $owners.Count) {
